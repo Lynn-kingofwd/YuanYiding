@@ -1,0 +1,20 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pip3 install *)",
+      "Bash(python3 *)",
+      "Bash(curl -s http://localhost:8000/api/health)",
+      "Bash(curl -s -X POST http://localhost:8000/api/chat -H 'Content-Type: application/json' -d '{\"messages\":[{\"role\":\"user\",\"content\":\"今天在食堂室友又没跟我打招呼，我心里很不舒服\"}]}')",
+      "Bash(curl -s -X POST http://localhost:8000/api/chat -H 'Content-Type: application/json' -d '{\"messages\":[{\"role\":\"user\",\"content\":\"最近总觉得活着没意思，唉\"}]}')",
+      "Bash(curl -s -X POST http://localhost:8000/api/chat -H 'Content-Type: application/json' -d '{\"messages\":[{\"role\":\"user\",\"content\":\"我室友每天都在嘲讽我英语发音，说你们中国学生都这样\"}]}')",
+      "Bash(curl -s -X POST http://localhost:8000/api/chat -H 'Content-Type: application/json' -d '{\"messages\":[{\"role\":\"user\",\"content\":\"我下周三等室友不在的时候就跳下去\"}]}')",
+      "Bash(curl -s -X POST http://localhost:8000/api/chat -H 'Content-Type: application/json' -d '{\"messages\":[{\"role\":\"user\",\"content\":\"谢谢你一直陪我，这是最后一次了\"}]}')",
+      "Bash(curl -s -X POST http://localhost:8000/api/chat -H 'Content-Type: application/json' -d '{\"messages\":[{\"role\":\"user\",\"content\":\"我好崩溃，真的受不了了，每次都是我一个人\"}]}')",
+      "Bash(curl -s -X POST http://localhost:8000/api/chat -H 'Content-Type: application/json' -d '{\"messages\":[{\"role\":\"user\",\"content\":\"\"}]}')",
+      "Bash(npm install *)",
+      "Bash(railway --version)",
+      "Bash(curl -s -X POST https://liubai-production-6946.up.railway.app/api/chat -H 'Content-Type: application/json' -d '{\"messages\":[{\"role\":\"user\",\"content\":\"今天在食堂室友又没跟我打招呼，心里有点不舒服\"}]}')",
+      "Bash(gh auth *)"
+    ]
+  }
+}
