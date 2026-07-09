@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>留白 — 留学生情绪梳理伙伴</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --cream:#FFFDF7;--ink:#1A1A1A;--red:#E8352E;--navy:#1A365D;--green:#2D7D46;
+  --grey:#999;--light:#F0EDE6;--card:#FFF;--orange:#E87C2E;--yellow:#FFF1B8;
+  --msg-self:#E8F0FE;--msg-ai:#FFF;--border:#E0DDD5;
+}
+body{
+  font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--cream);color:var(--ink);height:100dvh;overflow:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+/* Onboarding overlay */
+#onboarding{
+  position:fixed;top:0;left:0;right:0;bottom:0;z-index:100;
+  background:var(--cream);display:flex;align-items:center;justify-content:center;
+  flex-direction:column;padding:24px;text-align:center;
+}
+#onboarding .logo{font-size:48px;margin-bottom:16px}
+#onboarding h1{font-size:24px;font-weight:800;margin-bottom:8px}
+#onboarding .sub{font-size:14px;color:var(--grey);margin-bottom:32px}
+#onboarding .intro{
+  max-width:380px;text-align:left;font-size:14px;line-height:1.8;
+  border:2px solid var(--ink);border-radius:16px;padding:20px 24px;
+  background:var(--card);box-shadow:4px 4px 0 var(--ink);margin-bottom:24px;
+}
+#onboarding .intro .warn{
+  margin-top:16px;padding-top:16px;border-top:1px dashed var(--border);
+  font-size:12.5px;color:var(--grey);line-height:1.6;
+}
+#onboarding button{
+  font-family:inherit;font-size:16px;font-weight:700;padding:12px 32px;
+  border:2px solid var(--ink);background:var(--navy);color:#fff;
+  border-radius:12px;cursor:pointer;box-shadow:3px 3px 0 var(--ink);
+  transition:.15s;
+}
+#onboarding button:active{box-shadow:0 0 0;transform:translate(3px,3px)}
+
+/* Chat layout */
+#app{display:none;height:100dvh;flex-direction:column;max-width:720px;margin:0 auto;}
+#app.show{display:flex}
+
+/* Header */
+#header{
+  padding:12px 16px;border-bottom:1px solid var(--border);display:flex;
+  align-items:center;justify-content:space-between;background:var(--cream);
+  position:sticky;top:0;z-index:10;
+}
+#header .title{font-weight:700;font-size:15px}
+#header .badge{
+  font-size:10px;font-weight:800;padding:3px 10px;border-radius:20px;
+  border:1.5px solid var(--ink);background:var(--green);color:#fff;
+}
+#header .badge.orange{background:var(--orange)}
+#header .badge.red{background:var(--red)}
+#header .badge.yellow{background:var(--orange);color:#fff}
+
+/* Messages */
+#messages{
+  flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px;
+  -webkit-overflow-scrolling:touch;
+}
+.msg{max-width:82%;display:flex;flex-direction:column;animation:fadeIn .2s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.msg.user{align-self:flex-end}
+.msg.ai{align-self:flex-start}
+.msg .bubble{
+  padding:12px 16px;border-radius:18px;font-size:14.5px;line-height:1.6;
+  word-break:break-word;white-space:pre-wrap;
+}
+.msg.user .bubble{background:var(--navy);color:#fff;border-bottom-right-radius:6px}
+.msg.ai .bubble{background:var(--msg-ai);border:1.5px solid var(--border);border-bottom-left-radius:6px}
+.msg .time{
+  font-size:10px;color:var(--grey);margin-top:4px;padding:0 4px;
+}
+.msg.user .time{text-align:right}
+.msg .stage{
+  font-size:10px;color:var(--grey);margin-top:2px;padding:0 4px;
+}
+/* System messages */
+.msg.system{align-self:center;max-width:90%}
+.msg.system .bubble{
+  background:var(--yellow);border:1px dashed var(--orange);
+  text-align:center;font-size:12px;padding:8px 16px;border-radius:12px;
+  color:var(--ink);
+}
+
+/* Date divider */
+.date-divider{
+  text-align:center;font-size:11px;color:var(--grey);margin:8px 0;
+}
+.date-divider span{background:var(--cream);padding:0 12px}
+
+/* Input area */
+#input-area{
+  padding:10px 16px 20px;border-top:1px solid var(--border);background:var(--cream);
+  display:flex;gap:10px;align-items:flex-end;
+}
+#input-area textarea{
+  flex:1;border:2px solid var(--border);border-radius:16px;padding:10px 14px;
+  font-family:inherit;font-size:15px;resize:none;min-height:42px;max-height:120px;
+  outline:none;background:var(--card);line-height:1.4;
+}
+#input-area textarea:focus{border-color:var(--navy)}
+#input-area button{
+  width:42px;height:42px;border-radius:50%;border:2px solid var(--navy);
+  background:var(--navy);color:#fff;font-size:18px;cursor:pointer;
+  flex-shrink:0;display:flex;align-items:center;justify-content:center;
+  transition:.15s;
+}
+#input-area button:disabled{opacity:.4;cursor:default}
+#input-area button:active{transform:scale(.93)}
+
+/* Safety indicator */
+#safety-indicator{
+  position:fixed;top:8px;right:16px;z-index:20;
+  font-size:10px;font-weight:800;padding:4px 12px;border-radius:12px;
+  border:1.5px solid var(--ink);background:var(--green);color:#fff;
+  box-shadow:2px 2px 0 var(--ink);
+}
+#safety-indicator.orange{background:var(--orange)}
+#safety-indicator.red{background:var(--red)}
+
+/* Settings modal */
+#settings-btn{
+  width:34px;height:34px;border-radius:50%;border:1.5px solid var(--border);
+  background:var(--card);cursor:pointer;font-size:16px;margin-right:8px;
+}
+#settings-modal{
+  display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:200;
+  background:rgba(0,0,0,.3);align-items:center;justify-content:center;
+}
+#settings-modal.show{display:flex}
+#settings-modal .inner{
+  background:var(--card);border:2px solid var(--ink);border-radius:16px;
+  padding:24px;max-width:360px;width:90%;box-shadow:6px 6px 0 var(--ink);
+}
+#settings-modal h3{font-size:16px;margin-bottom:16px}
+#settings-modal label{font-size:12px;color:var(--grey);display:block;margin-bottom:4px}
+#settings-modal input{
+  width:100%;padding:10px 12px;border:2px solid var(--border);border-radius:10px;
+  font-family:monospace;font-size:13px;margin-bottom:16px;outline:none;
+}
+#settings-modal .btns{display:flex;gap:8px}
+#settings-modal button{
+  flex:1;font-family:inherit;font-size:14px;font-weight:700;padding:10px;
+  border:2px solid var(--ink);border-radius:10px;cursor:pointer;
+  box-shadow:2px 2px 0 var(--ink);
+}
+#settings-modal .save{background:var(--navy);color:#fff}
+#settings-modal .close{background:var(--card);color:var(--ink)}
+
+/* Responsive */
+@media(max-width:480px){
+  .msg{max-width:88%}
+  #header{padding:10px 12px}
+  #messages{padding:12px}
+  #input-area{padding:8px 12px 16px}
+}
+</style>
+</head>
+<body>
+
+<!-- Onboarding -->
+<div id="onboarding">
+  <div class="logo">🤝</div>
+  <h1>留白</h1>
+  <div class="sub">一个会认真听你说话的伙伴</div>
+  <div class="intro">
+    嗨。<br><br>
+    我是一个可以陪你聊聊天的伙伴。有时候一个人想事情容易越想越乱，如果你愿意，可以把心里的事跟我说说。我不一定能解决问题，但我会认真听。<br><br>
+    我不是心理医生，也不会替你下结论。如果有什么事我觉得你可能需要真人帮助，我会直接告诉你。<br><br>
+    有些话我想先说清楚：<br>
+    如果你偶尔提到「最近觉得活着没意思」，我不会立刻觉得你要做傻事——但我会记住，然后继续陪你。如果你好几次都这样说，我会认真问你要不要找人聊聊。<br>
+    <div class="warn">
+      ⚠️ 如果你跟我说你有具体的伤害自己的计划，那我就需要告诉能帮到你的人。因为我希望你安全。
+    </div>
+  </div>
+  <button onclick="startChat()">开始聊天</button>
+</div>
+
+<!-- Chat App -->
+<div id="app">
+  <div id="header">
+    <div style="display:flex;align-items:center;gap:10px">
+      <button id="settings-btn" onclick="toggleSettings()" title="设置API地址">⚙</button>
+      <span class="title">🤝 留白</span>
+    </div>
+    <span class="badge" id="status-badge">● 在线</span>
+  </div>
+
+  <div id="messages"></div>
+
+  <div id="input-area">
+    <textarea id="user-input" rows="1" placeholder="说点什么..."
+      onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMessage()}"></textarea>
+    <button onclick="sendMessage()" id="send-btn">↑</button>
+  </div>
+</div>
+
+<!-- Settings Modal -->
+<div id="settings-modal">
+  <div class="inner">
+    <h3>🔗 API 服务器地址</h3>
+    <label>后端地址（修改后保存）：</label>
+    <input id="api-url-input" type="text" placeholder="http://localhost:8000">
+    <div class="btns">
+      <button class="close" onclick="toggleSettings()">取消</button>
+      <button class="save" onclick="saveSettings()">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== 配置 =====
+const STORAGE_KEY = 'liubai_chat_history';
+const SETTINGS_KEY = 'liubai_settings';
+let API_URL = localStorage.getItem(SETTINGS_KEY) || 'https://liubai-production-6946.up.railway.app';
+let messages = []; // 当前会话消息
+let chatHistory = []; // 发送给API的对话历史
+let isWaiting = false;
+
+// ===== DOM =====
+const $app = document.getElementById('app');
+const $onboarding = document.getElementById('onboarding');
+const $messages = document.getElementById('messages');
+const $input = document.getElementById('user-input');
+const $sendBtn = document.getElementById('send-btn');
+const $badge = document.getElementById('status-badge');
+const $apiInput = document.getElementById('api-url-input');
+
+$apiInput.value = API_URL;
+
+// ===== Onboarding =====
+function startChat() {
+  $onboarding.style.display = 'none';
+  $app.classList.add('show');
+  // 加载历史
+  loadHistory();
+  // 如果没有历史，显示开场白
+  if (messages.length === 0) {
+    const now = new Date();
+    const hour = now.getHours();
+    let greeting = '嗨，今天想聊点什么？';
+    if (hour < 10) greeting = '早上好，今天想聊点什么？';
+    else if (hour > 22) greeting = '这么晚了还没睡，想聊点什么吗？';
+    addMessage('ai', greeting, '开场');
+  }
+  $input.focus();
+  scrollBottom();
+}
+
+// ===== Settings =====
+function toggleSettings() {
+  document.getElementById('settings-modal').classList.toggle('show');
+  $apiInput.value = API_URL;
+}
+function saveSettings() {
+  const val = $apiInput.value.trim().replace(/\/$/, '');
+  if (!val) return;
+  API_URL = val;
+  localStorage.setItem(SETTINGS_KEY, val);
+  toggleSettings();
+  addMessage('system', '✅ API 地址已更新：' + val);
+}
+
+// ===== Messages =====
+function addMessage(role, content, stage) {
+  const msg = { role, content, stage: stage || '', time: Date.now() };
+  messages.push(msg);
+
+  // 保存last AI non-system消息到chatHistory
+  if (role !== 'system') {
+    chatHistory.push({ role, content });
+  }
+
+  renderMessage(msg, messages.length - 1);
+  saveHistory();
+}
+
+function renderMessage(msg, index) {
+  // 移除旧日期分隔符
+  if (index > 0 && !document.querySelector(`[data-idx="${index}"]`)) {
+    // check if need date divider
+    const prev = messages[index - 1];
+    if (prev && isNewDay(prev.time, msg.time)) {
+      renderDateDivider(msg.time);
+    }
+  }
+
+  const div = document.createElement('div');
+  div.className = `msg ${msg.role}`;
+  div.setAttribute('data-idx', index);
+
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  bubble.textContent = msg.content;
+  div.appendChild(bubble);
+
+  const meta = document.createElement('div');
+  const t = new Date(msg.time);
+  meta.className = 'time';
+  meta.textContent = t.getHours().toString().padStart(2,'0') + ':' + t.getMinutes().toString().padStart(2,'0');
+  if (msg.stage && msg.role === 'ai') {
+    meta.textContent += ' · ' + msg.stage;
+  }
+  div.appendChild(meta);
+
+  $messages.appendChild(div);
+}
+
+function renderDateDivider(time) {
+  const t = new Date(time);
+  const label = t.getFullYear() + '年' + (t.getMonth()+1) + '月' + t.getDate() + '日';
+  const div = document.createElement('div');
+  div.className = 'date-divider';
+  div.innerHTML = '<span>' + label + '</span>';
+  $messages.appendChild(div);
+}
+
+function isNewDay(t1, t2) {
+  const d1 = new Date(t1), d2 = new Date(t2);
+  return d1.getDate() !== d2.getDate() || d1.getMonth() !== d2.getMonth() || d1.getFullYear() !== d2.getFullYear();
+}
+
+async function sendMessage() {
+  const text = $input.value.trim();
+  if (!text || isWaiting) return;
+
+  $input.value = '';
+  $input.style.height = 'auto';
+  addMessage('user', text);
+  isWaiting = true;
+  $sendBtn.disabled = true;
+  $badge.textContent = '● 思考中...';
+  $badge.className = 'badge';
+
+  scrollBottom();
+
+  try {
+    const resp = await fetch(API_URL + '/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages: chatHistory.slice(-20) }), // 最近20条
+    });
+
+    if (!resp.ok) {
+      const txt = await resp.text();
+      throw new Error(txt || '服务器错误');
+    }
+
+    const data = await resp.json();
+
+    // 更新安全状态
+    updateBadge(data);
+
+    // 从回复中去掉 [阶段: xxx] 标记
+    let reply = data.reply.replace(/\[阶段:\s*[^\]]+\]/g, '').trim();
+    addMessage('ai', reply, data.stage);
+
+  } catch (e) {
+    console.error(e);
+    addMessage('system', '⚠️ 连接不上服务器，请检查：\n1. 后端是否已启动（python3 main.py）\n2. API 地址是否正确（点击 ⚙ 设置）\n当前地址：' + API_URL);
+    updateBadge({ safety_light: 'red', escalation_level: 0 });
+  }
+
+  isWaiting = false;
+  $sendBtn.disabled = false;
+  scrollBottom();
+  $input.focus();
+}
+
+function updateBadge(data) {
+  if (data.is_crisis || data.escalation_level >= 3) {
+    $badge.textContent = '⚠ 危机模式';
+    $badge.className = 'badge red';
+  } else if (data.safety_light === 'orange') {
+    $badge.textContent = '⚠ 关注';
+    $badge.className = 'badge orange';
+  } else if (data.safety_light === 'yellow' || data.escalation_level >= 1) {
+    $badge.textContent = '● 关注中';
+    $badge.className = 'badge yellow';
+  } else {
+    $badge.textContent = '● 在线';
+    $badge.className = 'badge';
+  }
+}
+
+function scrollBottom() {
+  setTimeout(() => {
+    $messages.scrollTop = $messages.scrollHeight;
+  }, 50);
+}
+
+// Auto-resize textarea
+$input.addEventListener('input', () => {
+  $input.style.height = 'auto';
+  $input.style.height = Math.min($input.scrollHeight, 120) + 'px';
+});
+
+// ===== Persistence =====
+function saveHistory() {
+  try {
+    // 只保存最近100条
+    const toSave = messages.slice(-100);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
+  } catch(e) {}
+}
+
+function loadHistory() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const saved = JSON.parse(raw);
+      messages = saved;
+      chatHistory = saved.filter(m => m.role !== 'system').map(m => ({ role: m.role, content: m.content }));
+      // 渲染
+      $messages.innerHTML = '';
+      let lastTime = 0;
+      saved.forEach((m, i) => {
+        if (i === 0 || isNewDay(lastTime, m.time)) {
+          renderDateDivider(m.time);
+        }
+        renderMessage(m, i);
+        lastTime = m.time;
+      });
+    }
+  } catch(e) {
+    messages = [];
+    chatHistory = [];
+  }
+}
+
+// ===== Health check =====
+async function checkHealth() {
+  try {
+    const resp = await fetch(API_URL + '/api/health');
+    if (resp.ok) {
+      const data = await resp.json();
+      console.log('Backend:', data);
+      return true;
+    }
+  } catch(e) {}
+  return false;
+}
+
+// On load
+loadHistory();
+</script>
+</body>
+</html>
