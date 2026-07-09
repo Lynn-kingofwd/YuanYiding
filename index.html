@@ -241,9 +241,7 @@ $apiInput.value = API_URL;
 function startChat() {
   $onboarding.style.display = 'none';
   $app.classList.add('show');
-  // 加载历史
   loadHistory();
-  // 如果没有历史，显示开场白
   if (messages.length === 0) {
     const now = new Date();
     const hour = now.getHours();
@@ -254,6 +252,15 @@ function startChat() {
   }
   $input.focus();
   scrollBottom();
+
+  // 后台检查后端连接
+  checkHealth().then(ok => {
+    if (!ok) {
+      addMessage('system', '⚠️ 后端连接失败\n\n地址：' + API_URL + '\n请检查网络或等待后端服务启动（免费部署可能需30秒唤醒）。\n如持续失败，点⚙修改地址或联系管理员。');
+    } else {
+      addMessage('system', '✅ 已连接到陪伴服务');
+    }
+  });
 }
 
 // ===== Settings =====
@@ -347,7 +354,7 @@ async function sendMessage() {
     const resp = await fetch(API_URL + '/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messages: chatHistory.slice(-20) }), // 最近20条
+      body: JSON.stringify({ messages: chatHistory.slice(-20) }),
     });
 
     if (!resp.ok) {
@@ -357,17 +364,22 @@ async function sendMessage() {
 
     const data = await resp.json();
 
-    // 更新安全状态
     updateBadge(data);
 
-    // 从回复中去掉 [阶段: xxx] 标记
     let reply = data.reply.replace(/\[阶段:\s*[^\]]+\]/g, '').trim();
     addMessage('ai', reply, data.stage);
 
   } catch (e) {
     console.error(e);
-    addMessage('system', '⚠️ 连接不上服务器，请检查：\n1. 后端是否已启动（python3 main.py）\n2. API 地址是否正确（点击 ⚙ 设置）\n当前地址：' + API_URL);
-    updateBadge({ safety_light: 'red', escalation_level: 0 });
+    let errMsg = e.message || '';
+    // 友好的错误提示
+    if (errMsg.includes('Failed to fetch') || errMsg.includes('NetworkError') || errMsg.includes('ERR_CONNECTION')) {
+      errMsg = '连接不上服务器（' + API_URL + '）\n\n可能原因：\n1. 网络连接问题，请检查WiFi\n2. 后端服务休眠中（免费部署），请稍等30秒再试\n3. 尝试用浏览器直接打开 ' + API_URL + '/api/health 确认后端是否在线';
+    } else if (errMsg.includes('LLM API key')) {
+      errMsg = '后端API Key未配置，请联系管理员';
+    }
+    addMessage('system', '⚠️ ' + errMsg);
+    updateBadge({ safety_light: 'yellow', escalation_level: 0 });
   }
 
   isWaiting = false;
